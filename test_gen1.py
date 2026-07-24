@@ -336,7 +336,29 @@ def test_evolver_scan_finds_signals():
 
 
 # =============================================================================
-# 8. Checksum Immutability
+# 8. Auto-Evolution Pipeline
+# =============================================================================
+def test_evolver_auto_detects_and_creates():
+    """Auto-evolution must detect failures, extract lessons, and create genes."""
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".log", delete=False) as f:
+        f.write("2026-07-24 15:40:00 Loss oscillating around 6.1. guessed muLR based on heuristic\n")
+        f.write("2026-07-24 17:30:00 Still oscillating. Need research instead of guess\n")
+        tmp = f.name
+    result = subprocess.run(
+        [sys.executable, "evolver_auto.py", "--log", tmp, "--scan-last-hours", "24"],
+        capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
+    )
+    os.unlink(tmp)
+    assert result.returncode == 0, f"{_test_name()}: auto-evolution failed: {result.stderr}"
+    # Should detect oscillation + guess_wrong signals
+    assert "oscillation" in result.stdout.lower() or "guess" in result.stdout.lower(), f"{_test_name()}: no failure signals detected"
+    # Should extract a lesson (either new gene or existing gene re-activation)
+    assert "gene" in result.stdout.lower(), f"{_test_name()}: no gene action taken"
+    print(f"  PASS: auto-evolution detects failures and creates/activates genes")
+
+
+# =============================================================================
+# 9. Checksum Immutability
 # =============================================================================
 def test_checksum_algorithm():
     """Checksum must change when gene content changes."""
@@ -449,6 +471,7 @@ TESTS = [
     test_evolver_capsule_promote_without_force_fails,
     test_evolver_scan_no_signals,
     test_evolver_scan_finds_signals,
+    test_evolver_auto_detects_and_creates,
     test_checksum_algorithm,
     test_events_jsonl_exists,
     test_events_has_seed_events,
