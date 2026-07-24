@@ -194,7 +194,7 @@ def test_evolver_gene_list_runs():
 def test_evolver_gene_create():
     result = subprocess.run(
         [sys.executable, "evolver_gene.py", "create",
-         "--id", "sdcard-test-create",
+         "--id", "sdcard-temp-create",
          "--name", "Test Create Gene",
          "--trigger", "test trigger",
          "--action", "test action",
@@ -204,11 +204,11 @@ def test_evolver_gene_create():
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
     )
     assert result.returncode == 0, f"{_test_name()}: exit code {result.returncode}, stderr: {result.stderr}"
-    assert "Created gene: sdcard-test-create" in result.stdout, f"{_test_name()}: creation failed"
+    assert "Created gene: sdcard-temp-create" in result.stdout, f"{_test_name()}: creation failed"
     # Verify in genes.json
     with open(GENES_PATH) as f:
         data = json.load(f)
-    gene = next((g for g in data["genes"] if g["id"] == "sdcard-test-create"), None)
+    gene = next((g for g in data["genes"] if g["id"] == "sdcard-temp-create"), None)
     assert gene is not None, f"{_test_name()}: gene not found in genes.json"
     assert gene["name"] == "Test Create Gene"
     print(f"  PASS: evolver_gene.py create works")
@@ -216,16 +216,16 @@ def test_evolver_gene_create():
 
 def test_evolver_gene_activate():
     result = subprocess.run(
-        [sys.executable, "evolver_gene.py", "activate", "sdcard-test-create",
+        [sys.executable, "evolver_gene.py", "activate", "sdcard-temp-create",
          "--context", "test activation", "--result", "ok"],
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
     )
     assert result.returncode == 0, f"{_test_name()}: exit code {result.returncode}, stderr: {result.stderr}"
-    assert "Activated gene: sdcard-test-create" in result.stdout, f"{_test_name()}: activation failed"
+    assert "Activated gene: sdcard-temp-create" in result.stdout, f"{_test_name()}: activation failed"
     # Verify activations incremented
     with open(GENES_PATH) as f:
         data = json.load(f)
-    gene = next((g for g in data["genes"] if g["id"] == "sdcard-test-create"), None)
+    gene = next((g for g in data["genes"] if g["id"] == "sdcard-temp-create"), None)
     assert gene is not None
     assert gene.get("activations", 0) >= 1, f"{_test_name()}: activations not incremented"
     print(f"  PASS: evolver_gene.py activate works")
@@ -234,7 +234,7 @@ def test_evolver_gene_activate():
 def test_evolver_gene_duplicate_rejected():
     result = subprocess.run(
         [sys.executable, "evolver_gene.py", "create",
-         "--id", "sdcard-test-create",
+         "--id", "sdcard-temp-create",
          "--name", "Duplicate",
          "--trigger", "x", "--action", "y"],
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
@@ -249,7 +249,7 @@ def test_evolver_gene_duplicate_rejected():
 # =============================================================================
 def test_evolver_capsule_promote_force():
     result = subprocess.run(
-        [sys.executable, "evolver_capsule.py", "promote", "sdcard-test-create", "--force"],
+        [sys.executable, "evolver_capsule.py", "promote", "sdcard-temp-create", "--force"],
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
     )
     assert result.returncode == 0, f"{_test_name()}: exit code {result.returncode}, stderr: {result.stderr}"
@@ -257,7 +257,7 @@ def test_evolver_capsule_promote_force():
     # Verify in capsules.json
     with open(CAPSULES_PATH) as f:
         data = json.load(f)
-    cap = next((c for c in data["capsules"] if c["id"] == "sdcard-test-create"), None)
+    cap = next((c for c in data["capsules"] if c["id"] == "sdcard-temp-create"), None)
     assert cap is not None, f"{_test_name()}: capsule not found"
     assert "checksum" in cap, f"{_test_name()}: capsule missing checksum"
     print(f"  PASS: evolver_capsule.py promote works")
@@ -269,13 +269,13 @@ def test_evolver_capsule_list():
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
     )
     assert result.returncode == 0
-    assert "sdcard-test-create" in result.stdout, f"{_test_name()}: capsule not listed"
+    assert "sdcard-temp-create" in result.stdout, f"{_test_name()}: capsule not listed"
     print(f"  PASS: evolver_capsule.py list works")
 
 
 def test_evolver_capsule_verify():
     result = subprocess.run(
-        [sys.executable, "evolver_capsule.py", "verify", "sdcard-test-create"],
+        [sys.executable, "evolver_capsule.py", "verify", "sdcard-temp-create"],
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
     )
     assert result.returncode == 0, f"{_test_name()}: exit code {result.returncode}, stderr: {result.stderr}"
@@ -287,14 +287,14 @@ def test_evolver_capsule_promote_without_force_fails():
     # Create a gene with 0 activations
     subprocess.run(
         [sys.executable, "evolver_gene.py", "create",
-         "--id", "sdcard-low-act",
+         "--id", "sdcard-temp-lowact",
          "--name", "Low Activation",
          "--trigger", "test", "--action", "test",
          "--category", "workflow", "--strategy", "balanced"],
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
     )
     result = subprocess.run(
-        [sys.executable, "evolver_capsule.py", "promote", "sdcard-low-act"],
+        [sys.executable, "evolver_capsule.py", "promote", "sdcard-temp-lowact"],
         capture_output=True, text=True, cwd="/home/kenpeter/work/gen1"
     )
     assert result.returncode == 1, f"{_test_name()}: should reject promotion with <5 activations"
@@ -388,7 +388,7 @@ def test_gene_triggers_non_empty():
     with open(GENES_PATH) as f:
         data = json.load(f)
     for g in data["genes"]:
-        if g["id"] in {"sdcard-low-act", "sdcard-test-create"}:
+        if g["id"] in {"sdcard-temp-lowact", "sdcard-temp-create"}:
             continue  # skip test artifacts
         assert g["trigger"].strip(), f"{_test_name()}: Gene {g['id']} has empty trigger"
         assert len(g["trigger"]) > 5, f"{_test_name()}: Gene {g['id']} trigger too short"
@@ -399,7 +399,7 @@ def test_gene_actions_non_empty():
     with open(GENES_PATH) as f:
         data = json.load(f)
     for g in data["genes"]:
-        if g["id"] in {"sdcard-low-act", "sdcard-test-create"}:
+        if g["id"] in {"sdcard-temp-lowact", "sdcard-temp-create"}:
             continue  # skip test artifacts
         assert g["action"].strip(), f"{_test_name()}: Gene {g['id']} has empty action"
         assert len(g["action"]) > 5, f"{_test_name()}: Gene {g['id']} action too short"
@@ -413,14 +413,14 @@ def cleanup_test_genes():
     """Remove test genes and capsules created during testing."""
     with open(GENES_PATH) as f:
         data = json.load(f)
-    data["genes"] = [g for g in data["genes"] if not g["id"].startswith("sdcard-test-") and g["id"] != "sdcard-low-act"]
+    data["genes"] = [g for g in data["genes"] if not g["id"].startswith("sdcard-temp-")]
     with open(GENES_PATH, "w") as f:
         json.dump(data, f, indent=2)
 
     with open(CAPSULES_PATH) as f:
         data = json.load(f)
-    data["capsules"] = [c for c in data["capsules"] if not c["id"].startswith("sdcard-test-") and c["id"] != "sdcard-low-act"]
-    data["frozen"] = [fid for fid in data["frozen"] if not fid.startswith("sdcard-test-") and fid != "sdcard-low-act"]
+    data["capsules"] = [c for c in data["capsules"] if not c["id"].startswith("sdcard-temp-")]
+    data["frozen"] = [fid for fid in data["frozen"] if not fid.startswith("sdcard-temp-")]
     with open(CAPSULES_PATH, "w") as f:
         json.dump(data, f, indent=2)
 
