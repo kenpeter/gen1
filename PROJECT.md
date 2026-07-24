@@ -41,6 +41,21 @@ It is completely separate from the LLM training pipeline (`pretrain_megatrain.py
             └───────────────────────────────────┘
 ```
 
+## Upstream Reference
+
+Gen1 is a lightweight Python reimplementation inspired by the **EvoMap/evolver** upstream:
+
+| | EvoMap/evolver | Gen1 (this repo) |
+|---|---|---|
+| Language | Node.js / JavaScript | Python 3 |
+| Location | `~/work/evolver/` | `~/work/gen1/` |
+| Gene store | `memory/` + `logs/` | `~/.hermes/profiles/agent-1/.evolver/gep/` |
+| Tests | `npm test` | `python3 test_gen1.py` |
+| Capsules | `SKILL.md` freeze | `capsules.json` + SHA-256 checksum |
+| Audit | File-based | `events.jsonl` append-only |
+
+Gen1 strips the Node.js runtime and keeps only the **gene/capsule/event** core, adapted for the Hermes agent environment. EvoMap/evolver remains the canonical upstream for new features (multi-agent swarms, adversarial evaluation, etc.).
+
 ## File Layout
 
 | Path | Purpose |
