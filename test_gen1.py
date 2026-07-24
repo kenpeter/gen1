@@ -16,17 +16,68 @@ Tests:
   10. Gene trigger patterns are non-empty
 """
 
-import sys, os, json, tempfile, shutil, subprocess, hashlib, re
+import sys, os, json, tempfile, subprocess, hashlib, traceback, time
+from datetime import datetime
 
 GEP_DIR = os.path.expanduser("~/.hermes/profiles/agent-1/.evolver/gep")
 GENES_PATH = os.path.join(GEP_DIR, "genes.json")
 CAPSULES_PATH = os.path.join(GEP_DIR, "capsules.json")
 EVENTS_PATH = os.path.join(GEP_DIR, "events.jsonl")
+TEST_LOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "TEST_LOG.md")
 
 
 def _test_name():
     import inspect
     return inspect.currentframe().f_back.f_code.co_name
+
+
+class TestLogger:
+    """Records every test run to a persistent markdown log."""
+
+    def __init__(self, path: str):
+        self.path = path
+        self.entries = []
+        self.run_start = datetime.utcnow().isoformat() + "Z"
+
+    def add(self, name: str, status: str, duration_ms: int, detail: str = ""):
+        self.entries.append({
+            "name": name,
+            "status": status,
+            "duration_ms": duration_ms,
+            "detail": detail,
+        })
+
+    def flush(self, passed: int, failed: int, total: int):
+        header = f"""## Test Run — {self.run_start}
+
+| Metric | Value |
+|--------|-------|
+| Passed | {passed} |
+| Failed | {failed} |
+| Total  | {total} |
+| Exit   | {0 if failed == 0 else 1} |
+
+| # | Test | Status | Duration | Detail |
+|---|------|--------|----------|--------|
+"""
+        rows = []
+        for i, e in enumerate(self.entries, 1):
+            detail = e["detail"].replace("\n", " ").replace("|", "\\|")[:200]
+            rows.append(
+                f"| {i} | `{e['name']}` | {e['status']} | {e['duration_ms']} ms | {detail} |"
+            )
+        footer = "\n---\n\n"
+        block = header + "\n".join(rows) + footer
+
+        # Append to log
+        if os.path.exists(self.path):
+            with open(self.path, "a") as f:
+                f.write(block)
+        else:
+            with open(self.path, "w") as f:
+                f.write("# Gen1 Test Log\n\n" + block)
+
+        print(f"\n📝 Test log written to {self.path}")
 
 
 # =============================================================================
@@ -406,19 +457,29 @@ TESTS = [
 ]
 
 if __name__ == "__main__":
+    logger = TestLogger(TEST_LOG_PATH)
     passed, failed = 0, 0
 
     print(f"Running {len(TESTS)} gen1 tests...\n")
     for test_fn in TESTS:
+        t0 = time.time()
         try:
             test_fn()
             passed += 1
+            duration = int((time.time() - t0) * 1000)
+            logger.add(test_fn.__name__, "PASS", duration, "")
             print(f"  ✅ {test_fn.__name__}")
         except AssertionError as e:
             failed += 1
+            duration = int((time.time() - t0) * 1000)
+            detail = str(e)
+            logger.add(test_fn.__name__, "FAIL", duration, detail)
             print(f"  ❌ {test_fn.__name__}: {e}")
         except Exception as e:
             failed += 1
+            duration = int((time.time() - t0) * 1000)
+            detail = f"{type(e).__name__}: {e}\n{traceback.format_exc()}"
+            logger.add(test_fn.__name__, "ERROR", duration, detail)
             print(f"  💥 {test_fn.__name__}: {type(e).__name__}: {e}")
 
     # Cleanup test artifacts
@@ -427,6 +488,8 @@ if __name__ == "__main__":
         print(f"\n  🧹 Cleaned up test genes/capsules")
     except Exception as e:
         print(f"\n  ⚠️ Cleanup warning: {e}")
+
+    logger.flush(passed, failed, len(TESTS))
 
     print(f"\n{'='*60}")
     print(f"Results: {passed} passed, {failed} failed out of {len(TESTS)}")
