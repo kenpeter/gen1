@@ -169,7 +169,7 @@ def test_sacred_genes_critical():
     with open(GENES_PATH) as f:
         data = json.load(f)
     sacred_ids = {g["id"] for g in data["genes"] if g.get("sacred")}
-    critical = {"sdcard-test-gate", "sdcard-momentum-ema", "sdcard-dont-hardcode-secrets"}
+    critical = {"sdcard-test-gate", "sdcard-momentum-ema", "sdcard-dont-hardcode-secrets", "sdcard-research-first", "sdcard-research-reviewer", "sdcard-gradaccum-step-match"}
     missing = critical - sacred_ids
     assert not missing, f"{_test_name()}: Critical sacred genes missing: {missing}"
     print(f"  PASS: all critical sacred genes present")
